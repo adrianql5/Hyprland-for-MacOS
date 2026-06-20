@@ -1,0 +1,13 @@
+.DS_Store
+
+# GitHub CLI can store oauth_token in this file.
+gh/hosts.yml
+
+# Local logs and launchd state.
+*.log
+*.pid
+*.lock
+*.socket
+
+# Generated binary; build it from bin/media-control.c.
+bin/media-control

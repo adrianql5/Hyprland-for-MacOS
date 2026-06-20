@@ -1,0 +1,110 @@
+# ------------------------------------------------------------
+# Mod principal estilo Hyprland / JaKooLit adaptado a macOS
+# alt = mod principal, evita pisar Command de las apps
+# shift + alt = mover / modificar
+# ctrl + alt = capturas, media y acciones secundarias / silenciosas
+# ------------------------------------------------------------
+
+# Foco entre ventanas
+alt - h : yabai -m window --focus west
+alt - j : yabai -m window --focus south
+alt - k : yabai -m window --focus north
+alt - l : yabai -m window --focus east
+
+# Mover/swap ventanas dentro del layout
+shift + alt - h : yabai -m window --swap west
+shift + alt - j : yabai -m window --swap south
+shift + alt - k : yabai -m window --swap north
+shift + alt - l : yabai -m window --swap east
+
+# Warp: mover ventana y partir el árbol en esa dirección
+ctrl + alt - h : yabai -m window --warp west
+ctrl + alt - j : yabai -m window --warp south
+ctrl + alt - k : yabai -m window --warp north
+ctrl + alt - l : yabai -m window --warp east
+
+# Matar el proceso de la app de la ventana enfocada
+alt - q : /Users/adrianql5/.config/bin/kill-focused-window-app
+shift + alt - q : yabai -m window --minimize
+
+# Fullscreen tipo WM, no pantalla completa nativa de macOS
+alt - f : yabai -m window --toggle zoom-fullscreen
+shift + alt - f : yabai -m window --toggle zoom-fullscreen
+
+# Toggle floating
+alt - space : yabai -m window --toggle float
+
+# Balancear árbol
+shift + alt - e : yabai -m space --balance
+
+# Rotar / espejar layout
+shift + alt - r : yabai -m space --rotate 270
+shift + alt - x : yabai -m space --mirror x-axis
+shift + alt - y : yabai -m space --mirror y-axis
+
+# Keycodes Spanish ISO: 0x2C = -, 0x1E = +, 0x2B = ,, 0x2F = ., 0x0A = º
+# Redimensionar ventana
+alt - 0x2C : yabai -m window --resize left:-50:0 || yabai -m window --resize right:-50:0
+alt - 0x1E : yabai -m window --resize left:50:0 || yabai -m window --resize right:50:0
+
+# Keycodes fila numerica Spanish ISO: 1=0x12, 2=0x13, 3=0x14, 4=0x15, 5=0x17, 6=0x16, 7=0x1A, 8=0x1C, 9=0x19
+# Option+1..9 queda libre para configurarlo en Ajustes de macOS > Teclado > Funciones rapidas > Mission Control.
+
+# Mover ventana al escritorio real de macOS
+shift + alt - 0x12 : yabai -m window --space 1 && sh /Users/adrianql5/.config/bin/focus-space-native 1
+shift + alt - 0x13 : yabai -m window --space 2 && sh /Users/adrianql5/.config/bin/focus-space-native 2
+shift + alt - 0x14 : yabai -m window --space 3 && sh /Users/adrianql5/.config/bin/focus-space-native 3
+shift + alt - 0x15 : yabai -m window --space 4 && sh /Users/adrianql5/.config/bin/focus-space-native 4
+shift + alt - 0x17 : yabai -m window --space 5 && sh /Users/adrianql5/.config/bin/focus-space-native 5
+shift + alt - 0x16 : yabai -m window --space 6 && sh /Users/adrianql5/.config/bin/focus-space-native 6
+shift + alt - 0x1A : yabai -m window --space 7 && sh /Users/adrianql5/.config/bin/focus-space-native 7
+shift + alt - 0x1C : yabai -m window --space 8 && sh /Users/adrianql5/.config/bin/focus-space-native 8
+shift + alt - 0x19 : yabai -m window --space 9 && sh /Users/adrianql5/.config/bin/focus-space-native 9
+
+# Mover ventana al escritorio sin seguirla
+ctrl + alt - 0x12 : yabai -m window --space 1
+ctrl + alt - 0x13 : yabai -m window --space 2
+ctrl + alt - 0x14 : yabai -m window --space 3
+ctrl + alt - 0x15 : yabai -m window --space 4
+ctrl + alt - 0x17 : yabai -m window --space 5
+ctrl + alt - 0x16 : yabai -m window --space 6
+ctrl + alt - 0x1A : yabai -m window --space 7
+ctrl + alt - 0x1C : yabai -m window --space 8
+ctrl + alt - 0x19 : yabai -m window --space 9
+
+# Escritorio anterior/siguiente
+alt - tab : yabai -m space --focus next || yabai -m space --focus first
+shift + alt - tab : yabai -m space --focus prev || yabai -m space --focus last
+
+# Mover ventana a escritorio anterior/siguiente y seguirla
+shift + alt - 0x2B : yabai -m window --space prev && yabai -m space --focus prev
+shift + alt - 0x2F : yabai -m window --space next && yabai -m space --focus next
+
+# Mover ventana a escritorio anterior/siguiente sin seguirla
+ctrl + alt - 0x2B : yabai -m window --space prev
+ctrl + alt - 0x2F : yabai -m window --space next
+
+# Abrir Ghostty
+alt - return : open -na Ghostty
+
+# Caracteres rotos en el layout actual
+ctrl - 1 : /opt/homebrew/bin/skhd -t "|"
+ctrl - 2 : /opt/homebrew/bin/skhd -t "@"
+ctrl - 3 : /opt/homebrew/bin/skhd -t "#"
+ctrl - 0x0A : /opt/homebrew/bin/skhd -t "\\"
+
+# Capturas de pantalla
+ctrl + alt - c : screencapture -i -s ~/Desktop/captura-seleccion-$(date +%Y%m%d-%H%M%S).png
+shift + ctrl + alt - c : screencapture ~/Desktop/captura-pantalla-$(date +%Y%m%d-%H%M%S).png
+
+# Media del sistema
+ctrl + alt - p : /Users/adrianql5/.config/bin/media-control playpause
+ctrl + alt - n : /Users/adrianql5/.config/bin/media-control next
+ctrl + alt - b : /Users/adrianql5/.config/bin/media-control previous
+ctrl + alt - m : /Users/adrianql5/.config/bin/media-control mute
+ctrl + alt - 0x1E : /Users/adrianql5/.config/bin/media-control volume-up
+ctrl + alt - 0x2C : /Users/adrianql5/.config/bin/media-control volume-down
+
+# Reiniciar yabai / skhd
+ctrl + alt - r : yabai --restart-service
+ctrl + alt - s : skhd --restart-service

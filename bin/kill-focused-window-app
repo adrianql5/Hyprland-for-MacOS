@@ -1,0 +1,41 @@
+#!/usr/bin/env sh
+
+PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/sbin:/usr/local/sbin"
+export PATH
+
+pid_from_yabai() {
+  command -v jq >/dev/null 2>&1 || return 1
+
+  window_json="$(yabai -m query --windows --window 2>/dev/null)" || return 1
+  printf '%s' "$window_json" | jq -er '.pid // empty' 2>/dev/null
+}
+
+pid_from_frontmost_app() {
+  osascript 2>/dev/null <<'OSA'
+tell application "System Events"
+  set frontProc to first application process whose frontmost is true
+  unix id of frontProc
+end tell
+OSA
+}
+
+pid="$(pid_from_yabai 2>/dev/null)"
+
+case "$pid" in
+  ''|*[!0-9]*)
+    pid="$(pid_from_frontmost_app 2>/dev/null)"
+    ;;
+esac
+
+case "$pid" in
+  ''|*[!0-9]*|0|1)
+    exit 1
+    ;;
+esac
+
+kill -TERM "$pid" 2>/dev/null || exit 1
+
+sleep 0.35
+if kill -0 "$pid" 2>/dev/null; then
+  kill -KILL "$pid" 2>/dev/null || true
+fi

@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+
+# Layout automático tipo BSP
+yabai -m config layout bsp
+
+# Gaps estilo Hyprland
+yabai -m config window_gap 8
+yabai -m config top_padding 8
+yabai -m config bottom_padding 8
+yabai -m config left_padding 8
+yabai -m config right_padding 8
+
+# Animaciones estilo Hyprland dentro de lo que permite macOS/yabai.
+# Animan cambios de frame al abrir/cerrar/mover ventanas; los Spaces usan la transicion nativa de macOS.
+# Requieren scripting-addition/SIP parcial y Permisos de Grabacion de pantalla.
+yabai -m config window_animation_duration 0.30
+yabai -m config window_animation_easing ease_in_out_cubic
+yabai -m config skip_window_focus_animation off
+
+# Transicion sutil de foco con opacidad; requiere scripting-addition/SIP parcial para verse.
+yabai -m config window_opacity on
+yabai -m config window_opacity_duration 0.20
+yabai -m config active_window_opacity 1.0
+yabai -m config normal_window_opacity 0.96
+
+# Comportamiento general
+yabai -m config mouse_follows_focus off
+yabai -m config focus_follows_mouse off
+yabai -m config window_origin_display focused
+yabai -m config window_placement second_child
+yabai -m config split_ratio 0.50
+yabai -m config auto_balance off
+yabai -m config window_zoom_persist on
+
+# Ratón para mover/redimensionar ventanas, opcional
+yabai -m config mouse_modifier alt
+yabai -m config mouse_action1 move
+yabai -m config mouse_action2 resize
+yabai -m config mouse_drop_action swap
+
+# Apps flotantes
+yabai -m rule --add app="System Settings" manage=off
+yabai -m rule --add app="Ajustes del Sistema" manage=off
+yabai -m rule --add app="Calculator" manage=off
+yabai -m rule --add app="Calculadora" manage=off
+yabai -m rule --add app="Spotify" manage=off
+yabai -m rule --add app="Finder" manage=off

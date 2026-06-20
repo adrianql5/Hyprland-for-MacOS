@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+
+space="$1"
+
+case "$space" in
+  1) keycode=18 ;;
+  2) keycode=19 ;;
+  3) keycode=20 ;;
+  4) keycode=21 ;;
+  5) keycode=23 ;;
+  6) keycode=22 ;;
+  7) keycode=26 ;;
+  8) keycode=28 ;;
+  9) keycode=25 ;;
+  *) exit 2 ;;
+esac
+
+osascript -e "tell application \"System Events\" to key code $keycode using {control down, command down, option down}" >/dev/null 2>&1
+
+# If macOS does not honour the native hotkey, keep the binding functional.
+sleep 0.25
+if ! yabai -m query --spaces --space "$space" 2>/dev/null | grep -q '"has-focus":true'; then
+  yabai -m space --focus "$space" >/dev/null 2>&1
+fi

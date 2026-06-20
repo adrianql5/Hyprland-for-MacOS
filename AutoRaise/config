@@ -1,0 +1,6 @@
+pollMillis=50
+delay=1
+requireMouseStop=false
+mouseDelta=0.0
+disableKey="control"
+ignoreSpaceChanged=false
