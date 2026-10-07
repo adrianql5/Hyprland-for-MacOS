@@ -1,0 +1,65 @@
+#!/usr/bin/env sh
+#
+# Cierra lo que tiene el foco: la pestana activa o, si la app no usa pestanas,
+# la ventana. Es el `killactive` de Hyprland llevado a macOS, donde cada app
+# gestiona sus propias pestanas y Cmd+W es la forma estandar de cerrarlas.
+#
+# Con una sola ventana, Cmd+W la cierra pero deja la app abierta y vacia: parece
+# que solo se oculta (pasaba con Telegram, WhatsApp, Spotify, Obsidian...). En ese
+# caso se manda Cmd+Q, que la cierra del todo, como en Linux al cerrar la ultima
+# ventana. Cmd+Q ademas respeta los avisos de guardado de cada app.
+#
+# Finder es la excepcion: macOS no deja cerrarlo, siempre sigue en marcha.
+#
+# Antes el atajo mataba el proceso entero, asi que en Obsidian o en un navegador
+# con varias pestanas se cerraba toda la app. Para salir de una app esta Cmd+Q.
+#
+# El antirrebote evita que mantener el atajo pulsado cierre pestanas en cadena:
+# skhd vuelve a disparar el bind en cada repeticion de tecla (ver
+# bin/move-window-to-space, que tiene el mismo problema).
+
+PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+
+DEBOUNCE_MS=300
+STAMP="/tmp/skhd-close-focused.stamp"
+LOG="$HOME/Library/Logs/yabai-wm.log"
+
+now_ms() {
+  if [ -x /usr/bin/perl ]; then
+    /usr/bin/perl -MTime::HiRes -e 'print int(Time::HiRes::time()*1000)'
+  else
+    python3 -c 'import time; print(int(time.time()*1000))'
+  fi
+}
+
+now="$(now_ms)"
+last="$(cat "$STAMP" 2>/dev/null)"
+case "$last" in
+  ''|*[!0-9]*) last=0 ;;
+esac
+
+printf '%s' "$now" > "$STAMP"
+
+if [ "$((now - last))" -lt "$DEBOUNCE_MS" ]; then
+  exit 0
+fi
+
+win="$(yabai -m query --windows --window 2>/dev/null)"
+app="$(printf '%s' "$win" | jq -r '.app // empty')"
+pid="$(printf '%s' "$win" | jq -r '.pid // empty')"
+
+ventanas=1
+if [ -n "$pid" ]; then
+  ventanas="$(yabai -m query --windows 2>/dev/null | jq --argjson p "$pid" '[.[] | select(.pid == $p)] | length')"
+fi
+case "$ventanas" in ''|*[!0-9]*) ventanas=1 ;; esac
+
+if [ "$app" = "Finder" ] || [ "$ventanas" -gt 1 ]; then
+  tecla="cmd - w"
+else
+  tecla="cmd - q"
+fi
+
+printf '%s [cerrar] %s (%s ventana(s)) -> %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "${app:-?}" "$ventanas" "$tecla" >> "$LOG"
+skhd -k "$tecla"

@@ -1,0 +1,73 @@
+#!/usr/bin/env sh
+#
+# Mueve la ventana enfocada a otro escritorio, opcionalmente siguiendola.
+#
+#   move-window-to-space <1..9|prev|next> [follow]
+#
+# Existe por un motivo concreto. skhd vuelve a disparar el bind en cada
+# repeticion de tecla, y cada invocacion actua sobre la ventana que tiene el
+# foco en ese instante. Al sacar una ventana del escritorio, macOS enfoca la
+# siguiente que quedaba, asi que la repeticion se la llevaba tambien: mantener
+# el atajo pulsado un segundo vaciaba el escritorio entero.
+#
+# El antirrebote descarta las invocaciones que llegan a menos de DEBOUNCE_MS de
+# la anterior y ademas refresca la marca de tiempo. Asi, mientras la tecla siga
+# pulsada, cada repeticion renueva el bloqueo y no se encadena ningun
+# movimiento, dure lo que dure la pulsacion.
+
+PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+
+# La repeticion de macOS llega cada 90 ms con los ajustes por defecto.
+# 200 ms la absorbe de sobra y sigue permitiendo pulsaciones deliberadas.
+DEBOUNCE_MS=200
+STAMP="/tmp/yabai-move-window.stamp"
+LOG="$HOME/Library/Logs/yabai-wm.log"
+
+space="$1"
+follow="$2"
+
+case "$space" in
+  prev|next) ;;
+  ''|*[!0-9]*) exit 2 ;;
+esac
+
+now_ms() {
+  if [ -x /usr/bin/perl ]; then
+    /usr/bin/perl -MTime::HiRes -e 'print int(Time::HiRes::time()*1000)'
+  else
+    python3 -c 'import time; print(int(time.time()*1000))'
+  fi
+}
+
+now="$(now_ms)"
+last="$(cat "$STAMP" 2>/dev/null)"
+case "$last" in
+  ''|*[!0-9]*) last=0 ;;
+esac
+
+printf '%s' "$now" > "$STAMP"
+
+if [ "$((now - last))" -lt "$DEBOUNCE_MS" ]; then
+  exit 0
+fi
+
+# Se captura el id una sola vez: a partir de aqui la operacion actua sobre esa
+# ventana concreta, no sobre "la que tenga el foco ahora mismo".
+wid="$(yabai -m query --windows --window 2>/dev/null | jq -r '.id // empty')"
+[ -n "$wid" ] || exit 1
+
+info="$(yabai -m query --windows --window "$wid" 2>/dev/null | jq -r '"\(.app) de esp\(.space)"')"
+printf '%s [atajo] muevo %s (ventana %s) a esp%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$info" "$wid" "$space" "$follow" >> "$LOG"
+yabai -m window "$wid" --space "$space" 2>/dev/null || exit 1
+
+[ "$follow" = "follow" ] || exit 0
+
+case "$space" in
+  prev|next)
+    yabai -m space --focus "$space" >/dev/null 2>&1
+    ;;
+  *)
+    sh "$(dirname "$0")/focus-space-native" "$space"
+    ;;
+esac

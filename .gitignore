@@ -11,3 +11,13 @@ gh/hosts.yml
 
 # Generated binary; build it from bin/media-control.c.
 bin/media-control
+
+# Karabiner rewrites its config on every UI change and keeps dated copies here.
+karabiner/automatic_backups/
+
+# Neovim local files.
+nvim/.netrwhist
+nvim/spell/*.add.spl
+nvim/spell/*.add.sug
+# Estado local de cagent (incluye un identificador de usuario).
+cagent/

@@ -1,0 +1,55 @@
+# Translucido para dejar ver los cuadros del fondo de pantalla.
+#
+# Base Kanagawa Dragon (paleta apagada y terrosa, casa con oleos) ajustada para
+# translucidez: tinte casi negro y texto y rojo algo mas claros. Calibrado midiendo
+# contraste WCAG sobre los 74 cuadros de ~/Desktop/Wallpapers (detalles en el README).
+theme = Kanagawa Dragon
+window-theme = dark
+background = 0b0a09
+foreground = d6d4cc
+palette = 1=#cc807a
+cursor-color = d6a65d
+cursor-text = 0b0a09
+selection-background = 3a2a16
+selection-foreground = f4e8c7
+
+font-family = JetBrains Mono
+font-size = 14
+font-feature = -calt, -liga, -dlig
+
+# Cambiar la opacidad exige cerrar Ghostty del todo (Cmd+Q); recargar no basta.
+# 0.72 deja el texto en 6:1 en el peor 5% de los cuadros. 0.78 es el optimo de
+# lectura (7:1); por debajo de 0.70 los comentarios se pierden en los cuadros claros.
+background-opacity = 0.72
+background-blur = 20
+
+window-padding-x = 12
+window-padding-y = 10
+window-padding-balance = true
+macos-titlebar-style = transparent
+
+cursor-style = block
+cursor-style-blink = false
+
+shell-integration = zsh
+window-inherit-working-directory = true
+tab-inherit-working-directory = true
+split-inherit-working-directory = true
+
+# SUPER+Enter lanza un proceso nuevo por ventana (`open -na`) y SUPER+Q lo mata.
+# Con la restauracion de estado activa, cada proceso nuevo reabria una ventana
+# guardada ademas de la inicial: se abrian 2 terminales y SUPER+Q cerraba 2.
+window-save-state = never
+
+# SUPER+Q ya no mata el proceso sino que cierra con Cmd+W, y cada ventana es su
+# propio proceso: sin esto quedarian procesos de Ghostty vivos y sin ventana.
+quit-after-last-window-closed = true
+
+keybind = cmd+t=new_tab
+keybind = cmd+d=new_split:right
+keybind = cmd+shift+d=new_split:down
+keybind = cmd+shift+enter=toggle_fullscreen
+keybind = cmd+shift+r=reload_config
+keybind = cmd+plus=increase_font_size:1
+keybind = cmd+minus=decrease_font_size:1
+keybind = cmd+0=reset_font_size

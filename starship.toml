@@ -1,0 +1,35 @@
+add_newline = false
+format = "$directory$git_branch$git_status$nodejs$python$java$cmd_duration$line_break$character"
+
+[directory]
+style = "bold yellow"
+truncation_length = 3
+truncate_to_repo = false
+
+[git_branch]
+symbol = "git "
+style = "bold yellow"
+
+[git_status]
+style = "bold yellow"
+
+[nodejs]
+symbol = "node "
+style = "bold yellow"
+
+[python]
+symbol = "py "
+style = "bold yellow"
+
+[java]
+symbol = "java "
+style = "bold yellow"
+
+[cmd_duration]
+min_time = 1000
+format = "[$duration]($style) "
+style = "bold yellow"
+
+[character]
+success_symbol = "[>](bold yellow)"
+error_symbol = "[>](bold yellow)"
