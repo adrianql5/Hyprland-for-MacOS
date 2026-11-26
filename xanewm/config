@@ -1,0 +1,157 @@
+# XaneWM: configuracion estilo Hyprland (JaKooLit) para macOS
+#
+# Cada linea es un comando: el mismo lenguaje que usan los atajos y `xanectl`.
+# Recargar: ctrl+alt+r (o `xanectl reload`).
+#
+# Modificadores:
+#   SUPER        = Option izquierda  -> ctrl+alt+cmd        (via Karabiner)
+#   SUPER+SHIFT  = Option izq. + Shift -> ctrl+alt+shift+cmd
+#   ctrl+alt     = capa secundaria fisica: no produce caracteres en Spanish ISO
+#
+# REGLA DE ORO: Option a secas (alt+X o alt+shift+X) no se usa NUNCA. En Spanish
+# ISO esa capa escribe | @ # [ ] { } \ ~, y un atajo ahi mata ese caracter.
+#
+# Los nombres de tecla son posiciones fisicas (ANSI). En Spanish ISO las letras,
+# los numeros, "comma" (,) y "period" (.) caen en su sitio. Para el resto se usa
+# el keycode: 0x1e es la tecla + y 0x2c es la tecla -.
+#
+# `exec` corre bajo launchd, con un PATH minimo: rutas siempre absolutas o $HOME.
+
+# -- Aspecto (general/decoration de JaKooLit) --------------------------------
+# gaps_in = 2 por lado, es decir 4 entre ventanas; gaps_out = 4; border_size = 2
+set gap-inner 4
+set gap-outer 4
+set border on
+set border-width 2
+set border-color #8AADF4          # col.active_border; el de JaKooLit sale de wallust
+set border-radius auto            # sigue las esquinas de cada ventana
+
+# -- Comportamiento ----------------------------------------------------------
+set default-layout dwindle        # el layout por defecto de Hyprland
+set main-ratio 0.55               # mfact del layout master
+set attach after-focused          # dwindle parte la ventana enfocada, como Hyprland
+set overflow stack
+set new-window-output pointer
+set focus-follows-mouse on        # input:follow_mouse = 1
+set focus-follows-mouse-delay 0
+set mouse-follows-focus on        # cursor:no_warps = false: el puntero acompana al foco de teclado
+set desktop-back-and-forth off    # SUPER+N lo gestiona macOS, no XaneWM (ver abajo)
+set enforce-layout on
+
+# -- Reglas de ventana (las ultimas mandan) ----------------------------------
+# Los dialogos (AXDialog, AXSystemDialog) ya flotan solos.
+rule float app-id com.apple.calculator
+rule float app-id com.apple.systempreferences
+rule float app-id com.apple.SystemPreferences
+rule float app-id com.apple.finder
+rule float app-id com.spotify.client
+rule float app-id com.apple.ScreenContinuity
+rule float app-id com.apple.iphonesimulator
+rule float app-id com.apple.Stickies
+rule float app-id com.apple.PhotoBooth
+rule float app-id com.apple.QuickTimePlayerX
+rule float app-id com.apple.DigitalColorMeter
+rule float app-id com.apple.screenshot.launcher
+rule float app-id com.apple.archiveutility
+rule float app-id com.apple.installer
+rule float app-id com.apple.MigrateAssistant
+rule float app-id com.apple.CaptiveNetworkAssistant
+rule float app-id com.apple.ProblemReporter
+rule float app-id com.apple.Magnifier
+rule float title "^Picture[ -]in[ -]Picture$"
+
+# ============================================================================
+# Atajos
+# ============================================================================
+
+# -- SUPER: foco --------------------------------------------------------------
+bind ctrl+alt+cmd+h focus left
+bind ctrl+alt+cmd+j focus down
+bind ctrl+alt+cmd+k focus up
+bind ctrl+alt+cmd+l focus right
+bind ctrl+alt+cmd+left focus left
+bind ctrl+alt+cmd+down focus down
+bind ctrl+alt+cmd+up focus up
+bind ctrl+alt+cmd+right focus right
+
+# -- SUPER: apps --------------------------------------------------------------
+bind ctrl+alt+cmd+return exec /usr/bin/open -na Ghostty
+bind ctrl+alt+cmd+e exec /usr/bin/open "$HOME"
+
+# -- SUPER: estado de la ventana ----------------------------------------------
+# killactive: cierra la ventana entera, con todas sus pestanas; si era la ultima
+# ventana de la app, sale de ella. Las pestanas se cierran con Cmd+W de cada app.
+bind ctrl+alt+cmd+q exec "$HOME/.config/bin/close-focused"
+# "Terminate active process": sale de la app entera (Cmd+Q, sin forzar: respeta los avisos de guardado)
+bind ctrl+alt+cmd+shift+q exec "$HOME/.config/bin/close-focused" --quit
+bind ctrl+alt+cmd+f toggle-fullscreen
+bind ctrl+alt+cmd+shift+f toggle-fullscreen
+# togglefloating: al flotar, la ventana se centra
+bind ctrl+alt+cmd+space toggle-float
+bind ctrl+alt+cmd+v toggle-float
+
+# -- SUPER+SHIFT: mover y redimensionar ---------------------------------------
+bind ctrl+alt+cmd+shift+h swap left
+bind ctrl+alt+cmd+shift+j swap down
+bind ctrl+alt+cmd+shift+k swap up
+bind ctrl+alt+cmd+shift+l swap right
+# resizeactive con SUPER+SHIFT+flechas, como JaKooLit
+bind ctrl+alt+cmd+shift+left resize shrink horizontal
+bind ctrl+alt+cmd+shift+right resize grow horizontal
+bind ctrl+alt+cmd+shift+up resize shrink vertical
+bind ctrl+alt+cmd+shift+down resize grow vertical
+
+# -- Layouts -------------------------------------------------------------------
+# SUPER+T alterna dwindle y master, como ChangeLayout.sh (SUPER+ALT+L en JaKooLit)
+bind ctrl+alt+cmd+t exec "$HOME/.config/bin/xane-layout-toggle"
+# Recorre todos: dwindle, tile, columns, rows, grid y monocle
+bind ctrl+alt+cmd+shift+t layout next
+# Layout master: addmaster / removemaster / swapwithmaster / orientacion
+bind ctrl+alt+cmd+i main-count +1
+bind ctrl+alt+cmd+shift+i main-count -1
+bind ctrl+alt+cmd+shift+return zoom
+bind ctrl+alt+cmd+shift+r orientation next
+# Restablecer proporciones (balancear)
+bind ctrl+alt+cmd+shift+e reset-layout
+
+# -- Escritorios (Spaces de macOS) ---------------------------------------------
+# SUPER+1..9 NO se define aqui: es el atajo de macOS "Cambiar al escritorio N"
+# (Ajustes > Teclado > Funciones rapidas > Mission Control), y XaneWM lo usa a su
+# vez para cambiar de escritorio. Si lo definieras aqui, ganaria macOS igual.
+bind ctrl+alt+cmd+tab desktop right
+bind ctrl+alt+cmd+shift+tab desktop left
+bind ctrl+alt+tab desktop back
+# movetoworkspace: lleva la ventana al escritorio N y la sigue. XaneWM la arrastra
+# por la barra de titulo mientras cambia (el puntero salta medio segundo).
+bind ctrl+alt+cmd+shift+1 move-to-desktop 1
+bind ctrl+alt+cmd+shift+2 move-to-desktop 2
+bind ctrl+alt+cmd+shift+3 move-to-desktop 3
+bind ctrl+alt+cmd+shift+4 move-to-desktop 4
+bind ctrl+alt+cmd+shift+5 move-to-desktop 5
+bind ctrl+alt+cmd+shift+6 move-to-desktop 6
+bind ctrl+alt+cmd+shift+7 move-to-desktop 7
+bind ctrl+alt+cmd+shift+8 move-to-desktop 8
+bind ctrl+alt+cmd+shift+9 move-to-desktop 9
+bind ctrl+alt+cmd+shift+comma move-to-desktop left
+bind ctrl+alt+cmd+shift+period move-to-desktop right
+
+# -- Capa ctrl+alt: redimensionar con hjkl (sustituye al antiguo modo resize) ---
+bind ctrl+alt+h resize shrink horizontal
+bind ctrl+alt+l resize grow horizontal
+bind ctrl+alt+k resize shrink vertical
+bind ctrl+alt+j resize grow vertical
+
+# -- Capturas y multimedia -------------------------------------------------------
+bind ctrl+alt+cmd+c exec /usr/sbin/screencapture -i -s -c
+bind ctrl+alt+cmd+shift+c exec /usr/sbin/screencapture -c
+bind ctrl+alt+cmd+p exec "$HOME/.config/bin/media-control" playpause
+bind ctrl+alt+cmd+n exec "$HOME/.config/bin/media-control" next
+bind ctrl+alt+cmd+b exec "$HOME/.config/bin/media-control" previous
+bind ctrl+alt+cmd+m exec "$HOME/.config/bin/media-control" mute
+bind ctrl+alt+cmd+0x1e exec "$HOME/.config/bin/media-control" volume-up
+bind ctrl+alt+cmd+0x2c exec "$HOME/.config/bin/media-control" volume-down
+
+# -- XaneWM ------------------------------------------------------------------------
+bind ctrl+alt+r reload
+bind ctrl+alt+shift+r retile
+bind ctrl+alt+shift+p toggle-pause

@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+#
+# Alterna entre dwindle y master (`tile`) en la pantalla enfocada, como
+# ChangeLayout.sh de JaKooLit (SUPER+ALT+L). Desde cualquier otro layout
+# vuelve a dwindle.
+
+PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+
+current="$(xanectl query outputs 2>/dev/null | jq -r '(first(.[] | select(.focused)) // .[0]) | .layout // empty')"
+
+if [ "$current" = "dwindle" ]; then
+  xanectl layout tile
+else
+  xanectl layout dwindle
+fi

@@ -9,8 +9,9 @@ gh/hosts.yml
 *.lock
 *.socket
 
-# Generated binary; build it from bin/media-control.c.
+# Generated binaries; build them from their .c sources.
 bin/media-control
+bin/menukey
 
 # Karabiner rewrites its config on every UI change and keeps dated copies here.
 karabiner/automatic_backups/

@@ -1,19 +1,19 @@
-# macOS tiling con yabai + skhd
+# macOS tiling estilo Hyprland con XaneWM
 
-Tras mucho tiempo usando Debian con Hyprland, acabé comprando un MacBook por mi descontento con el hardware y la calidad de mi antiguo portátil. También influyó la integración del MacBook con el iPad y el iPhone. Aun así, venía muy acostumbrado al flujo de Hyprland y echaba en falta algo parecido en macOS, así que intenté recrearlo con las herramientas disponibles, aunque con limitaciones inevitables. Lo que sigo echando de menos de Linux es la libertad para ampliar componentes y decidir hasta dónde modificar el sistema, algo que en el ecosistema de Apple está mucho más cerrado.
+Tras mucho tiempo usando Debian con Hyprland, acabé comprando un MacBook por mi descontento con el hardware y la calidad de mi antiguo portátil. También influyó la integración del MacBook con el iPad y el iPhone. Aun así, venía muy acostumbrado al flujo de Hyprland (con los dotfiles de [JaKooLit](https://github.com/JaKooLit/Hyprland-Dots)) y echaba en falta algo parecido en macOS, así que intenté recrearlo con las herramientas disponibles, aunque con limitaciones inevitables. Lo que sigo echando de menos de Linux es la libertad para ampliar componentes y decidir hasta dónde modificar el sistema, algo que en el ecosistema de Apple está mucho más cerrado.
+
+El gestor de ventanas es [XaneWM](https://github.com/jrrome/xane): un compositor de mosaico al estilo Wayland, nativo en Swift, que funciona con SIP activado. Sustituye a la combinación anterior de yabai + skhd + AutoRaise (sigue en el historial de git, commit `c374297`).
 
 ## Limitaciones frente a Hyprland
 
-Esta configuracion no convierte macOS en un entorno tipo Hyprland ni reemplaza su window manager. Usa `yabai` y `skhd` para acercar algunos flujos de tiling y atajos, pero sigue limitada por las APIs, permisos y decisiones internas de macOS.
+macOS no deja reemplazar su compositor. XaneWM aplica los principios de Wayland por encima de la API de Accesibilidad, pero hay cosas que no se pueden hacer con SIP activado:
 
-- No hay control real del compositor: macOS sigue gestionando Mission Control, Spaces, animaciones del sistema, pantalla completa nativa y muchas decisiones de foco.
-- Los escritorios no son workspaces de Hyprland. Son Spaces de macOS, con sus reglas, transiciones y limitaciones.
-- Algunas funciones avanzadas de `yabai`, como animaciones de frame y ciertos controles de ventana, requieren scripting-addition y SIP parcialmente desactivado.
-- Sin scripting-addition, yabai **no puede mover ni redimensionar ventanas que esten en un Space no visible**. Las reglas con `grid` solo surten efecto en el escritorio actual.
-- Algunas apps de macOS pueden ignorar o limitar acciones como cerrar, enfocar, mover, redimensionar o tilear ventanas.
-- No hay equivalencia directa con reglas de Hyprland para monitores, layer-shell, decoraciones, blur, input, gestures, portals o binds complejos.
-- `skhd` captura atajos globales, pero no tiene el mismo contexto ni la misma integracion que los binds nativos de Hyprland.
-- El comportamiento puede cambiar entre versiones de macOS, `yabai` y `skhd`.
+- No hay blur, sombras, esquinas, opacidad ni animaciones de ventana propias. El borde de la ventana activa si lo dibuja XaneWM.
+- Los escritorios no son workspaces de Hyprland. Son Spaces de macOS, con sus reglas y su transicion, que anima el Dock y no se puede quitar.
+- Mover una ventana a otro escritorio es un apano: XaneWM la sujeta por la barra de titulo mientras cambia de escritorio, y el puntero salta medio segundo. Una ventana sin barra de titulo (o con una propia) puede quedarse atras. Siempre la sigue: no existe mover sin seguir.
+- La pantalla completa nativa de macOS saca la ventana del mosaico; `SUPER + F` es la pantalla completa del compositor.
+- Con Stage Manager activo, el mosaico se pausa.
+- Los atajos (Carbon) no funcionan mientras otra app usa entrada segura (campos de contrasena).
 
 ## El modificador: SUPER sin robarle teclas a Option
 
@@ -22,20 +22,21 @@ Esta es la decision de diseño mas importante de la configuracion.
 En un teclado **Spanish - ISO**, `Option` es la tecla AltGr: es la que escribe `|` `@` `#` `[` `]` `{` `}` `\` `~` `€`. Usarla como modificador de un window manager es insostenible, porque cada bind nuevo mata un caracter en silencio. Ejemplos reales que sufrio esta configuracion:
 
 - Asignar `Option + 1..9` a los escritorios en Mission Control dejaba sin `|`, `@` y `#`.
-- El bind `alt - 0x1E` para redimensionar dejaba sin `]`, porque `]` es `Option` + la tecla `+`.
+- Un bind sobre `Option` + la tecla `+` para redimensionar dejaba sin `]`.
 
 Hyprland usa `SUPER` precisamente porque es una tecla que no escribe nada. La solucion es replicar eso: **la Option izquierda se convierte en `Ctrl+Option+Cmd` mediante Karabiner** y pasa a ser el `SUPER` de esta configuracion, en el mismo sitio que la tecla Windows de un PC. Deja de funcionar como Option: esa funcion pasa a Caps Lock, y la Option derecha sigue siendo Option, como la AltGr de un PC.
+
+`SUPER` es la capa del gestor de ventanas y `Cmd` sigue siendo la de cada app (Brave, Obsidian...), igual que en Linux `SUPER` es del compositor y `Ctrl` de las apps.
 
 | Capa | Combinacion real | Equivalente Hyprland |
 | --- | --- | --- |
 | `SUPER` | Option izquierda (`Ctrl+Option+Cmd`) | `SUPER` |
 | `SUPER + Shift` | Option izquierda + Shift | `SUPER SHIFT` |
 | Capa secundaria | `Ctrl + Option` fisico | binds sueltos |
-| Modo resize | modo de `skhd` | `submap = resize` |
 
-`Ctrl + Option` sin `Cmd` no produce ningun caracter en ningun layout, asi que es terreno seguro para media, capturas y control de servicios.
+`Ctrl + Option` sin `Cmd` no produce ningun caracter en ningun layout, asi que es terreno seguro.
 
-> **REGLA DE ORO:** en `skhd/skhdrc` no se usa nunca `alt - X` ni `shift + alt - X`. Esa capa pertenece al teclado. Si añades un bind ahi, romperas un simbolo.
+> **REGLA DE ORO:** en `xanewm/config` no se usa nunca `alt+X` ni `alt+shift+X`. Esa capa pertenece al teclado. Si añades un bind ahi, romperas un simbolo.
 
 Caps Lock hace de Option (para escribir simbolos con la mano izquierda) y, pulsada sola, emite `Escape`, que va muy bien para Neovim.
 
@@ -45,71 +46,43 @@ Al dejar de ser Option, la Option izquierda ya no sirve para escribir simbolos n
 
 | Ruta | Uso |
 | --- | --- |
+| `xanewm/config` | Gaps, borde, layout, reglas de ventana y todos los atajos de XaneWM |
 | `karabiner/karabiner.json` | Option izquierda a `Ctrl+Option+Cmd` (SUPER); Caps Lock a Option, y `Escape` al pulsarla sola |
-| `yabai/yabairc` | Layout, gaps, reglas, opacidad y animaciones de yabai |
-| `skhd/skhdrc` | Atajos de teclado |
-| `bin/move-window-to-space` | Mueve la ventana enfocada a otro escritorio, con antirrebote |
-| `bin/focus-space-native` | Helper para cambiar de escritorio con la transicion nativa |
-| `bin/close-focused` | Cierra lo enfocado: `Cmd + W`, o `Cmd + Q` si es la ultima ventana. Con antirrebote |
-| `bin/bring-app-here` | Traer al escritorio actual la app activada. Desactivado: movia ventanas solas |
-| `bin/yabai-heal` | Reinicia yabai si una ventana pierde el acceso de accesibilidad y queda fuera del mosaico |
-| `bin/kill-focused-window-app` | Mata la app enfocada. Ya no tiene atajo; se conserva por si hace falta |
+| `bin/close-focused` | `SUPER + Q`: cierra la ventana entera y, si era la ultima, sale de la app. `--quit` sale de la app |
+| `bin/menukey.c` | Pulsa por Accesibilidad la opcion de menu de una app que tiene asignado `Cmd + <letra>` |
+| `bin/xane-layout-toggle` | `SUPER + T`: alterna dwindle y master, como `ChangeLayout.sh` de JaKooLit |
 | `bin/media-control.c` | Fuente del helper de controles multimedia y volumen |
-| `AutoRaise/config` | Config opcional de AutoRaise |
 | `ghostty/config.ghostty` | Tema, fuente y atajos de Ghostty |
 | `gh/config.yml` | Config basica de GitHub CLI sin credenciales |
 | `nvim/` | Configuracion modular de Neovim con tema, plugins y cheatsheet |
 
 ## Requisitos
 
-- macOS con varios Spaces creados en Mission Control.
-- `yabai`, `skhd` y `karabiner-elements` instalados.
-- Xcode Command Line Tools para compilar `bin/media-control`.
+- macOS 13 o posterior, con varios Spaces creados en Mission Control.
+- Xcode o sus Command Line Tools (Swift 5.9+) para compilar XaneWM y los helpers de `bin/`.
+- `karabiner-elements` y `jq` (`brew install jq`).
 - Neovim `>= 0.11` para la configuracion de `nvim/`.
-- Permisos de Accesibilidad para `yabai` y `skhd`.
-- Permiso de Automatizacion/Accesibilidad para `osascript`/`System Events` si macOS lo pide.
-- Permiso de Grabacion de pantalla para `yabai` si quieres usar animaciones de frame.
-- Scripting-addition de yabai y SIP parcialmente desactivado si quieres animaciones, opacidad y control fiable de Spaces.
 
-Sin scripting-addition/SIP parcial, el tiling y los atajos funcionan, pero yabai ignora las animaciones y no puede tocar ventanas fuera del escritorio visible.
+## Instalacion
 
-## Subir a GitHub
-
-El repositorio ignora `gh/hosts.yml` porque GitHub CLI puede guardar ahi `oauth_token`. Tambien ignora `bin/media-control`, que es un binario generado localmente desde `bin/media-control.c`, y `karabiner/automatic_backups/`, que Karabiner regenera en cada cambio desde su interfaz.
-
-La configuracion de Neovim vive en `nvim/`. Si se genera `nvim/lazy-lock.json`, conviene subirlo para fijar versiones reproducibles de plugins. El estado local de Neovim vive fuera del repo, normalmente en `~/.local/share/nvim`, `~/.local/state/nvim` y `~/.cache/nvim`.
-
-Esta configuracion usa rutas absolutas bajo `/Users/adrianql5/.config`. Si la clonas en otro usuario o ruta, cambia esas rutas en `skhd/skhdrc`.
-
-## Instalacion rapida
-
-Desde este directorio:
+XaneWM se compila desde su codigo (en este Mac vive en `~/Proyectos/GeneralProjects/xane`):
 
 ```sh
-cc bin/media-control.c -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -o bin/media-control
-chmod +x ~/.config/yabai/yabairc
-chmod +x ~/.config/bin/focus-space-native
-chmod +x ~/.config/bin/kill-focused-window-app
-chmod +x ~/.config/bin/media-control
-yabai --install-service
-skhd --install-service
-yabai --start-service
-skhd --start-service
+git clone https://github.com/jrrome/xane.git && cd xane
+make autostart    # compila, instala en ~/Applications y arranca al iniciar sesion
 ```
 
-Para recargar despues de editar:
+`make` firma con el primer certificado "Apple Development" del llavero. Importa: macOS ata el permiso de Accesibilidad a la firma, y con firma ad hoc cada recompilacion parece otra app y el permiso se pierde aunque el interruptor siga activado.
+
+Los helpers de `bin/`, desde este directorio:
 
 ```sh
-yabai --restart-service
-skhd --restart-service
+cc -O2 bin/media-control.c -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -o bin/media-control
+cc -O2 bin/menukey.c -framework ApplicationServices -o bin/menukey
+chmod +x bin/close-focused bin/xane-layout-toggle
 ```
 
-Tambien hay atajos para recargar:
-
-| Atajo | Accion |
-| --- | --- |
-| `Ctrl + Option + R` | Reiniciar yabai |
-| `Ctrl + Option + S` | Reiniciar skhd |
+XaneWM lee `~/.config/xanewm/config` directamente. Para recargar despues de editar: `Ctrl + Option + R` o `xanectl reload`.
 
 ## Configurar Karabiner
 
@@ -125,7 +98,7 @@ Karabiner lee `~/.config/karabiner/karabiner.json` directamente, asi que el fich
 
 ## Configurar cambio de escritorio
 
-El cambio directo de escritorio lo gestiona macOS, no `skhd`. Es mas limpio y conserva la transicion nativa de Spaces. El modificador es `Ctrl + Option + Cmd`, que es exactamente lo que emite la Option izquierda, asi que en la practica se usa como `SUPER + 1..9`.
+El cambio directo de escritorio lo gestiona macOS: `SUPER + 1..9` es su atajo "Cambiar al escritorio N", y XaneWM pulsa esos mismos atajos cuando cambia de escritorio o lleva una ventana a otro. Por eso `SUPER + 1..9` no aparece en `xanewm/config`: si lo definieras ahi, ganaria macOS igual.
 
 1. Crea los escritorios que quieras usar en Mission Control.
 2. Ve a `Ajustes del Sistema > Escritorio y Dock > Mission Control`.
@@ -152,191 +125,94 @@ killall Dock
 
 `1835008` es la mascara de `Ctrl + Option + Cmd`. **No uses `524288`** (Option a secas): esa es justamente la asignacion que rompia `|`, `@` y `#`.
 
-`bin/focus-space-native` sintetiza esa misma combinacion, asi que mover una ventana y seguirla usa el mismo mecanismo nativo.
+## Aspecto y comportamiento
 
-## Atajos de ventanas
+Calcado de JaKooLit donde macOS lo permite:
+
+| Ajuste | Valor | Equivalente Hyprland |
+| --- | --- | --- |
+| `gap-inner` / `gap-outer` | 4 / 4 | `gaps_in = 2` (por lado) / `gaps_out = 4` |
+| `border-width` | 2 | `border_size = 2` |
+| `border-color` | `#8AADF4` | `col.active_border` (en JaKooLit sale de wallust) |
+| `default-layout` | `dwindle` | layout por defecto |
+| `main-ratio` | 0.55 | `mfact` del layout master |
+| `attach` | `after-focused` | dwindle parte la ventana enfocada |
+| `focus-follows-mouse` | on, sin retardo | `follow_mouse = 1` |
+| `mouse-follows-focus` | on | `cursor:no_warps = false` |
+
+Reglas: flotan la Calculadora, Ajustes del Sistema, Finder, Spotify, Picture in Picture y las utilidades del sistema; los dialogos flotan solos. Al flotar, la ventana se centra.
+
+Layouts: `dwindle` (BSP que parte siempre el lado largo), `tile` (master + pila), `columns`, `rows`, `grid` y `monocle`. Las proporciones se guardan por pantalla, layout y numero de ventanas.
+
+## Atajos
 
 `SUPER` es la Option izquierda.
 
+### Ventanas
+
 | Atajo | Accion |
 | --- | --- |
-| `SUPER + H/J/K/L` | Enfocar ventana izquierda/abajo/arriba/derecha |
+| `SUPER + H/J/K/L` o flechas | Enfocar ventana izquierda/abajo/arriba/derecha |
 | `SUPER + Shift + H/J/K/L` | Intercambiar ventana con la de esa direccion |
-| `Ctrl + Option + H/J/K/L` | Reinsertar/warp de ventana en esa direccion |
-| `SUPER + Q` | Cerrar lo enfocado (el `killactive` de Hyprland): con varias ventanas o pestanas manda `Cmd + W`; si es la ultima ventana, `Cmd + Q`, para que la app se cierre y no quede abierta sin ventanas. Finder nunca se cierra: macOS no lo permite |
-| `SUPER + Shift + Q` | Minimizar ventana enfocada |
-| `SUPER + F` | Fullscreen de yabai, no fullscreen nativo de macOS |
-| `SUPER + V` | Flotar la ventana y centrarla, como `float, center` de Hyprland |
-| `SUPER + Space` | Alternar flotante/tile sin recolocar |
-| `SUPER + Shift + E` | Balancear el arbol BSP |
-| `SUPER + Shift + R` | Rotar layout |
-| `SUPER + Shift + X` | Espejar layout horizontal |
-| `SUPER + Shift + Y` | Espejar layout vertical |
-| `Option + click izquierdo` | Mover ventana con raton |
-| `Option + click derecho` | Redimensionar ventana con raton |
+| `SUPER + Shift + flechas` | Redimensionar (`resizeactive` de JaKooLit) |
+| `Ctrl + Option + H/J/K/L` | Redimensionar: estrechar / alargar / acortar / ensanchar |
+| `SUPER + Q` | `killactive`: cierra la ventana entera con sus pestanas; si era la ultima de la app, sale de ella. Las pestanas se cierran con `Cmd + W` |
+| `SUPER + Shift + Q` | Salir de la app entera (`Cmd + Q`, respeta los avisos de guardado) |
+| `SUPER + F` o `SUPER + Shift + F` | Pantalla completa del compositor |
+| `SUPER + Space` o `SUPER + V` | Alternar flotante; al flotar se centra |
 
-La Option izquierda (SUPER) y Caps Lock tambien valen como modificador de raton, porque las dos emiten `Option`.
+Con el raton: la ventana bajo el puntero recibe el foco al entrar. Arrastrar una ventana sobre otra las intercambia; arrastrar un borde cambia la proporcion.
 
-## Modo resize
-
-Equivalente al `submap = resize` de Hyprland. Mientras el modo esta activo, el resto de teclas no escriben.
+### Layouts
 
 | Atajo | Accion |
 | --- | --- |
-| `SUPER + R` | Entrar en el modo resize |
-| `H` / `L` | Estrechar / ensanchar |
-| `J` / `K` | Alargar / acortar |
-| `E` | Balancear el arbol |
-| `Escape` o `Return` | Salir del modo |
+| `SUPER + T` | Alternar dwindle / master |
+| `SUPER + Shift + T` | Siguiente layout (dwindle, tile, columns, rows, grid, monocle) |
+| `SUPER + I` / `SUPER + Shift + I` | Una ventana master mas / menos (`addmaster` / `removemaster`) |
+| `SUPER + Shift + Return` | La ventana pasa a ser la master (`swapwithmaster`) |
+| `SUPER + Shift + R` | Rotar la orientacion del master |
+| `SUPER + Shift + E` | Restablecer proporciones |
 
-## Atajos de escritorios
+### Escritorios
 
 | Atajo | Accion |
 | --- | --- |
 | `SUPER + 1..9` | Cambiar al escritorio 1..9, gestionado por macOS |
-| `SUPER + Tab` | Ir al siguiente escritorio, con vuelta al primero |
-| `SUPER + Shift + Tab` | Ir al escritorio anterior, con vuelta al ultimo |
-| `SUPER + Shift + 1..9` | Mover ventana al escritorio 1..9 y seguirla |
-| `Ctrl + Option + 1..9` | Mover ventana al escritorio 1..9 sin seguirla |
-| `SUPER + Shift + ,` | Mover ventana al escritorio anterior y seguirla |
-| `SUPER + Shift + .` | Mover ventana al escritorio siguiente y seguirla |
-| `Ctrl + Option + ,` | Mover ventana al escritorio anterior sin seguirla |
-| `Ctrl + Option + .` | Mover ventana al escritorio siguiente sin seguirla |
+| `SUPER + Tab` / `SUPER + Shift + Tab` | Escritorio siguiente / anterior |
+| `Ctrl + Option + Tab` | Volver al escritorio anterior |
+| `SUPER + Shift + 1..9` | Llevar la ventana al escritorio 1..9 (y seguirla) |
+| `SUPER + Shift + ,` / `.` | Llevar la ventana al escritorio anterior / siguiente |
 
-Los atajos con numeros dentro de `skhd` usan keycodes fisicos para que funcionen bien con teclado `Spanish - ISO`.
+Los nombres de tecla de `xanewm/config` son posiciones fisicas ANSI. En Spanish ISO las letras, los numeros, `,` y `.` caen en su sitio; `+` y `-` se escriben por keycode (`0x1e` y `0x2c`).
 
-## Helper para mover ventanas
-
-Mover una ventana pasa siempre por `bin/move-window-to-space`, nunca por `yabai -m window --space` directamente. La razon es un fallo real que tuvo esta configuracion:
-
-**skhd vuelve a disparar el bind en cada repeticion de tecla.** Con los ajustes por defecto de macOS, la repeticion arranca a los 375 ms y luego dispara cada 90 ms. Como cada invocacion actua sobre la ventana que tiene el foco *en ese instante*, y al sacar una ventana del escritorio macOS enfoca la siguiente que quedaba, mantener el atajo pulsado un segundo **vaciaba el escritorio entero**.
-
-El helper aplica un antirrebote de 200 ms: descarta las invocaciones que llegan demasiado seguidas y ademas refresca la marca de tiempo, de modo que mientras la tecla siga pulsada no se encadena ningun movimiento. Tambien captura el id de la ventana una sola vez, para operar sobre esa ventana concreta y no sobre "la que tenga el foco ahora".
-
-Con `follow`, el helper delega en `bin/focus-space-native`, que sigue al escritorio sintetizando `Ctrl + Option + Cmd + N`, el hotkey nativo de Mission Control. Si macOS no responde, cae a `yabai -m space --focus`.
-
-Si añades binds nuevos que actuen sobre la ventana enfocada y sean destructivos, ten presente este mismo patron: la repeticion de tecla los ejecutara en cadena.
-
-## Traer la app al escritorio actual (desactivado)
-
-`bin/bring-app-here` intentaba que al lanzar con `Cmd + Espacio` una app cuyas ventanas estan en otro escritorio, la ventana viniera al escritorio actual (como en Hyprland) en vez de saltar macOS a donde esta. **Esta desactivado porque movia ventanas solas.**
-
-El script reaccionaba al aviso de "app en primer plano" de yabai. El problema es que macOS tambien activa apps por su cuenta, por ejemplo al llegar a un escritorio, y durante un cambio de escritorio los avisos llegan en orden y con retraso impredecibles, con yabai viendo datos desactualizados. Ademas, cada ventana que el script movia y enfocaba provocaba nuevos avisos que lo volvian a disparar. Se probaron dos parches por tiempos (ventana de gracia de 800 ms y espera de 600 ms antes de decidir) y el registro siguio mostrando esto en directo, solo cambiando de escritorio:
-
-```
-12:30:33 [bring] traigo Brave Browser de esp2 a esp3
-12:30:35 [bring] traigo Brave Browser de esp3 a esp2
-12:30:35 [bring] traigo Obsidian de esp1 a esp2
-```
-
-Ahora macOS se comporta como de fabrica: al activar una app, salta a su escritorio. El script sigue en `bin/` por si se retoma con otro enfoque. Para reactivarlo haria falta volver a anadir sus dos senales en `yabai/yabairc` y `defaults write com.apple.dock workspaces-auto-swoosh -bool NO && killall Dock`, sabiendo que el fallo sigue ahi.
-
-## Ventanas fuera del mosaico
-
-Yabai necesita acceso de accesibilidad a cada ventana para moverla y redimensionarla. A veces lo pierde (paso con Claude, recien abierto) y la ventana queda registrada pero sin ese acceso (`has-ax-reference: false`): no entra en el mosaico, conserva su tamano y tapa a las demas del escritorio.
-
-La documentacion de yabai dice que recupera el acceso al visitar el escritorio de la ventana, pero en la 7.1.25 sobre macOS 26 no ocurre. Reiniciar yabai si lo recupera, asi que `bin/yabai-heal` lo hace solo: en cada cambio de app en primer plano, si la ventana de esa app en el escritorio visible no tiene acceso, reinicia yabai (como mucho una vez por minuto). El reinicio reconstruye el mosaico, asi que se pierden los ajustes de tamano que hubieras hecho a mano.
-
-Algunas apps no recuperan el acceso ni reiniciando (medido: Spotify, que de todos modos flota por regla). El reinicio tiene que hacerse con la app en el escritorio visible: Bitwarden no lo recupero con un reinicio hecho desde otro escritorio, y si con el que lanzo `yabai-heal` estando delante. Quedan anotadas en `~/.local/state/yabai/apps-sin-acceso` y no provocan reinicios. Si una app nueva sigue sin acceso tras un reinicio hecho por ella, se anota sola.
-
-Para ver que ventanas estan afectadas:
-
-```sh
-yabai -m query --windows | jq -r '.[] | select(."has-ax-reference" | not) | "\(.app) esp\(.space)"'
-```
-
-## Registro de movimientos
-
-Todo lo que mueve ventanas o reinicia yabai deja una linea en `~/Library/Logs/yabai-wm.log` (tambien visible en Consola.app):
-
-| Etiqueta | Origen |
-| --- | --- |
-| `[bring]` | `bring-app-here` trajo una app (desactivado; solo aparece en registros antiguos) |
-| `[atajo]` | Un atajo de mover ventana (`SUPER + Shift + N`, `Ctrl + Option + N`) |
-| `[heal]` | `yabai-heal` reinicio yabai, o anoto una app que no recupera el acceso |
-| `[cerrar]` | `SUPER + Q`, con la decision tomada: `Cmd + W` o `Cmd + Q` |
-
-Si una ventana cambia de escritorio sin que lo hayas pedido, este registro dice quien la movio. Si no aparece nada, la movio macOS o la propia app.
-
-```sh
-tail -n 30 ~/Library/Logs/yabai-wm.log
-```
-
-## Reglas de ventana
-
-`manage=off` solo saca la ventana del tiling; **no la coloca**. Lo que aporta el equivalente a `float, center, size` de `windowrulev2` en Hyprland es el atributo `grid`, con formato `filas:columnas:inicio-x:inicio-y:ancho:alto`.
-
-```sh
-yabai -m rule --add label=spotify app="^Spotify$" manage=off grid=8:8:1:1:6:6
-```
-
-Dos detalles que marcan la diferencia:
-
-- Los regex van anclados con `^...$` para no capturar apps de nombre parecido.
-- `yabai -m rule --apply` al final de `yabairc` aplica las reglas tambien a las ventanas que ya estaban abiertas. Sin eso, solo se evaluan al crear la ventana.
-
-Apps con nombre localizado necesitan las dos variantes, por ejemplo `^(System Settings|Ajustes del Sistema)$`.
-
-Tambien hay reglas genericas por `subrole` para que cualquier dialogo modal flote y se centre, sin tener que enumerar apps.
-
-## Apps, texto y media
+### Apps, capturas y media
 
 | Atajo | Accion |
 | --- | --- |
-| `SUPER + Return` | Abrir una nueva ventana de Ghostty |
-| `SUPER + C` | Captura de seleccion al portapapeles |
-| `SUPER + Shift + C` | Captura de pantalla completa al portapapeles |
-| `SUPER + P` | Play/pause multimedia |
-| `SUPER + N` | Siguiente pista |
-| `SUPER + B` | Pista anterior |
+| `SUPER + Return` | Nueva ventana de Ghostty |
+| `SUPER + E` | Finder en la carpeta personal |
+| `SUPER + C` / `SUPER + Shift + C` | Captura de seleccion / pantalla completa al portapapeles |
+| `SUPER + P` / `N` / `B` | Play-pause / siguiente / anterior |
 | `SUPER + M` | Silenciar/restaurar volumen |
-| `SUPER + +` | Subir volumen |
-| `SUPER + -` | Bajar volumen |
+| `SUPER + +` / `SUPER + -` | Subir / bajar volumen |
 
-Ya no hacen falta atajos para escribir `|`, `@`, `#` o `\`: con `Option` liberada, los escribe el teclado.
+### XaneWM
 
-## Animaciones y scripting addition
+| Atajo | Accion |
+| --- | --- |
+| `Ctrl + Option + R` | Recargar la config |
+| `Ctrl + Option + Shift + R` | Recolocar todas las ventanas |
+| `Ctrl + Option + Shift + P` | Pausar / reanudar el mosaico |
 
-En `yabai/yabairc` estan configurados:
+## Por que `SUPER + Q` no simula `Cmd + W`
 
-```sh
-yabai -m config window_animation_duration 0.20
-yabai -m config window_animation_easing ease_out_quint
-yabai -m config window_opacity on
-yabai -m config window_opacity_duration 0.20
-yabai -m config active_window_opacity 1.0
-yabai -m config normal_window_opacity 0.96
-```
+Cuando se dispara el atajo, la Option izquierda aun esta pulsada, y para macOS eso es `Ctrl+Option+Cmd`. Una pulsacion sintetica de `Cmd + W` sale mezclada con esos modificadores y la app no la reconoce. Por eso:
 
-Con SIP activado, yabai **rechaza estas opciones explicitamente** y lo deja escrito en el log:
+- La ventana se cierra con `xanectl close`, que pulsa su boton rojo.
+- Salir de la app se hace con `bin/menukey`, que pulsa por Accesibilidad la opcion de menu que la app tiene en `Cmd + Q` ("Salir de..."). Como es la propia opcion del menu, respeta los avisos de guardado.
 
-```
-command 'window_animation_duration' for domain 'config' requires System Integrity Protection to be partially disabled! ignoring request..
-```
-
-Para habilitarlas hay que desactivar SIP parcialmente e instalar el scripting addition. Son **dos reinicios** y deja el sistema con menos garantias de integridad.
-
-1. Apaga el Mac. Manten el boton de encendido hasta ver `Cargando opciones de arranque`, entra en `Opciones > Continuar > Utilidades > Terminal`.
-2. En esa Terminal:
-   ```
-   csrutil enable --without fs --without debug --without nvram
-   ```
-3. Reinicia en macOS normal y ejecuta:
-   ```sh
-   sudo nvram boot-args=-arm64e_preview_abi
-   ```
-4. Reinicia otra vez y comprueba con `csrutil status`.
-5. Instala la SA y la entrada de sudoers:
-   ```sh
-   sudo yabai --uninstall-sa; sudo yabai --install-sa
-   echo "$(whoami) ALL=(root) NOPASSWD: sha256:$(shasum -a 256 $(which yabai) | cut -d " " -f 1) $(which yabai) --load-sa" | sudo tee /private/etc/sudoers.d/yabai
-   ```
-6. Concede a yabai el permiso de `Grabacion de pantalla`, obligatorio solo para las animaciones.
-7. Reinicia yabai. `yabai/yabairc` carga la SA por si sola si detecta `/Library/ScriptingAdditions/yabai.osax`.
-
-Mantenimiento: cada actualizacion de macOS puede romper la SA, y cada actualizacion de yabai invalida el hash de sudoers. En ambos casos el arreglo es repetir el paso 5.
-
-El cambio entre escritorios lo anima macOS por su cuenta, sin necesidad de la SA.
+`close-focused` sale de la app al cerrar su ultima ventana (si no, Telegram, WhatsApp o Spotify parecen ocultarse y siguen abiertas). Finder nunca se cierra: macOS no lo permite. Tiene un antirrebote de 300 ms para que mantener el atajo no cierre ventanas en cadena.
 
 ## Ghostty translucido
 
@@ -362,44 +238,44 @@ Neovim arranca con fondo transparente (`vim.g.adrian_transparent = true` en `nvi
 
 En `Ajustes del Sistema > Privacidad y seguridad`:
 
-- `Accesibilidad`: activa `yabai` y `skhd`.
-- `Accesibilidad`: activa `~/.config/bin/media-control` si los controles de volumen/media no responden.
-- `Automatizacion`: permite que `osascript`/`skhd` controle `System Events` si macOS lo solicita.
-- `Grabacion de pantalla`: activa `yabai` si usas animaciones avanzadas.
-- `Monitorizacion de entrada`: obligatoria para `karabiner-elements`; activala para `skhd` solo si macOS lo pide.
+- `Accesibilidad`: activa `XaneWM`. Los helpers que lanza (`menukey`, `media-control`) heredan su permiso.
+- `Monitorizacion de entrada`: obligatoria para `karabiner-elements`.
 - `Inicio de sesion y extensiones`: aprueba la extension de sistema de Karabiner.
 
-No suele hacer falta dar Acceso total al disco para esta configuracion.
+No hace falta desactivar SIP ni dar Acceso total al disco.
+
+## Subir a GitHub
+
+El repositorio ignora `gh/hosts.yml` porque GitHub CLI puede guardar ahi `oauth_token`. Tambien ignora los binarios `bin/media-control` y `bin/menukey`, que se generan desde sus `.c`, y `karabiner/automatic_backups/`, que Karabiner regenera en cada cambio desde su interfaz.
+
+La configuracion de Neovim vive en `nvim/`. Si se genera `nvim/lazy-lock.json`, conviene subirlo para fijar versiones reproducibles de plugins. El estado local de Neovim vive fuera del repo, normalmente en `~/.local/share/nvim`, `~/.local/state/nvim` y `~/.cache/nvim`.
 
 ## Diagnostico
 
 ```sh
-yabai --version
-skhd --version
-csrutil status
-yabai -m query --spaces
-yabai -m query --windows
-yabai -m rule --list
-tail -n 80 /tmp/yabai_adrianql5.err.log
-tail -n 80 /tmp/skhd_adrianql5.err.log
+xanectl query state -p        # opciones en vigor
+xanectl query windows | jq    # ventanas gestionadas
+xanectl query bindings | jq   # atajos cargados
+xanectl subscribe             # eventos en directo
+log stream --level debug --predicate 'subsystem == "dev.xanewm"'
 ```
+
+Los errores de la config y los atajos que pisan uno de macOS salen en el menu de XaneWM (icono de la barra de menus).
 
 Para comprobar que ningun atajo pisa un simbolo:
 
 ```sh
-grep -nE '^\s*(shift \+ )?alt - ' skhd/skhdrc
+grep -nE '^\s*bind (shift\+)?alt\+' xanewm/config
 ```
 
 Ese comando no debe devolver nada. Si devuelve algo, ese bind esta matando un caracter.
 
 Problemas comunes:
 
-- Si `SUPER + Return` abre dos terminales y `SUPER + Q` cierra dos, falta `window-save-state = never` en `ghostty/config.ghostty`. Cada atajo lanza un proceso de Ghostty nuevo, y con la restauracion activa ese proceso reabria una ventana guardada ademas de la inicial.
+- Si `SUPER + Return` abre dos terminales, falta `window-save-state = never` en `ghostty/config.ghostty`. Cada atajo lanza un proceso de Ghostty nuevo, y con la restauracion activa ese proceso reabria una ventana guardada ademas de la inicial.
+- Si los atajos dejan de responder tras recompilar XaneWM, macOS ha perdido el permiso de Accesibilidad: quitalo de la lista y vuelve a anadirlo, y compila con un certificado Apple Development.
 - Si `Option + 1/2/3` no escribe `|`, `@` o `#`, es que Mission Control tiene los escritorios asignados a `Option` a secas. Reasignalos a `Ctrl + Option + Cmd`.
-- Si falta `]`, busca un bind sobre `alt - 0x1E` en `skhd/skhdrc`: `]` es `Option` + la tecla `+`.
 - Si `<` y `>` o `º` salen cambiados, revisa que Karabiner tenga el *keyboard type* en ISO.
 - Si la Option izquierda no actua como SUPER, revisa `Monitorizacion de entrada` y la extension de sistema de Karabiner.
-- Si una regla con `grid` no coloca la ventana, comprueba si esta en otro Space: sin scripting addition yabai no puede tocarla.
 - Si `SUPER + 1..9` no cambia de escritorio, revisa que existan esos Spaces y que el shortcut este activado.
-- Si `yabai -m query --spaces` no conecta, yabai no esta arrancado.
-- Si los atajos no responden, revisa permisos de Accesibilidad para `yabai` y `skhd`.
+- Si una ventana no se mueve a otro escritorio, comprueba que tenga barra de titulo visible y que nada la tape.
